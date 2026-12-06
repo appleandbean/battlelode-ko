@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d1f">
+<title>배틀 로드 러너 — 휴대폰으로 같이 하기</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="배틀 로드 러너">
+<link rel="stylesheet" href="css/app.css?v=1">
+</head>
+<body>
+<div class="page">
+  <div class="hero">
+    <h1 class="logo big">배틀 로드 <span>러너</span></h1>
+    <p class="tagline">PC엔진 한글판 · 휴대폰만으로 최대 5명이 함께</p>
+  </div>
+  <a class="btn second big" href="host.html?solo=1">혼자 하기<small>퍼즐 모드·에디트 모드·컴퓨터와 대전</small></a>
+  <a class="btn primary big" href="host.html">방 만들기<small>이 휴대폰이 방장(1P)이 됩니다</small></a>
+  <form class="join-form" id="quickJoin">
+    <label class="field">방 코드로 참가<input id="code" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="방장 화면의 4글자"></label>
+    <button class="btn big" type="submit">참가하기</button>
+  </form>
+  <details class="howto">
+    <summary>이렇게 해요</summary>
+    <ol>
+      <li>한 사람이 <b>방 만들기</b> → <b>방 열기</b>. 이 휴대폰이 방장(1P)입니다.</li>
+      <li>친구들은 방장 화면의 <b>QR</b>을 찍거나 위에 <b>방 코드</b>를 넣습니다. 들어온 순서대로 2P·3P·4P·5P(멀티탭 5인).</li>
+      <li>모두 들어오면 방장이 <b>게임 시작</b>. 게임 메뉴는 1P(방장)가 고릅니다. 늦게 와도 들어올 수 있어요.</li>
+      <li><b>대전 → 규칙 선택 → '대전 모드' 화면</b>에서 방장이 십자키 ←→로 칸을 고르고 ↑↓로 친구 자리를 <b>MAN</b>(사람)으로 바꿉니다(COM = 컴퓨터). 그래야 친구가 자기 캐릭터(2P~5P)를 움직일 수 있어요.</li>
+      <li>조작: 십자키 이동 · <b>Ⅰ</b>·<b>Ⅱ</b> 버튼(파기, 메뉴 결정은 Ⅰ 또는 RUN, 취소는 Ⅱ) · <b>RUN</b>(시작·일시정지) · <b>SELECT</b>.</li>
+      <li>블루투스 게임패드·키보드도 됩니다. 연결하고 게임 화면에서 아무 버튼이나 누르면 터치 버튼이 접히고 화면이 커져요(키보드: 방향키·WASD, X=Ⅰ, Z=Ⅱ, Enter=RUN, Shift=SELECT).</li>
+      <li>모든 휴대폰이 게임을 직접 돌리고 버튼 입력만 주고받아 반응이 빠릅니다. 방장은 게임 중 화면을 끄거나 다른 앱으로 가면 모두의 게임이 멈춥니다.</li>
+      <li>게임 중 주소창이 남아 있으면 게임 화면을 한 번 누르세요(전체 화면). 브라우저 메뉴의 <b>홈 화면에 추가</b>로 아이콘을 만들어 열면 처음부터 주소창 없이 열립니다(아이폰은 이 방법만 됩니다).</li>
+    </ol>
+  </details>
+  <p class="foot">원작: Battle Lode Runner(PC엔진, 1993) © Hudson Soft · Lode Runner © Broderbund<br>수정 및 번역: 윤 원 진 · 한글 글꼴: Galmuri(SIL OFL 1.1) · 에뮬레이터: Beetle PCE Fast(Mednafen, GPL-2.0)<br>버전 <span id="verText"></span> · <a href="LICENSES.txt" style="color:inherit">출처·라이선스</a></p>
+</div>
+<script src="js/common.js?v=1"></script>
+<script>
+  $("quickJoin").addEventListener("submit", e => {
+    e.preventDefault();
+    const c = normalizeCode($("code").value);
+    if (c.length < 4) { toast("방 코드 4글자를 넣어 주세요"); return; }
+    location.href = "join.html#" + c;
+  });
+  $("verText").textContent = APP_VERSION_TEXT;
+</script>
+</body>
+</html>
