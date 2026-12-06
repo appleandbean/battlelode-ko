@@ -56,7 +56,7 @@ Emscripten: `D:\devtools\emsdk`(7.0.3). 코어 소스는 처음 한 번 `git clo
 
 ## 휴대폰에서 쓰려면
 
-**https://appleandbean.github.io/battlelode-ko/** (GitHub에 올린 뒤)를 방장 휴대폰에서 열고 '방 만들기' → '방 열기' → 친구들은 QR을 찍거나 같은 주소에서 방 코드를 넣습니다 → 모두 들어오면 방장이 '게임 시작'.
+**https://appleandbean.github.io/battlelode-ko/** 를 방장 휴대폰에서 열고 '방 만들기' → '방 열기' → 친구들은 QR을 찍거나 같은 주소에서 방 코드를 넣습니다 → 모두 들어오면 방장이 '게임 시작'.
 
 이 폴더가 배포 저장소입니다. `main`에 올리면 `.github/workflows/pages.yml`이 `site/` 폴더를 GitHub Pages에 게시합니다(HTTPS 필요: 화면 꺼짐 방지·WebRTC). 저장소 Settings → Pages → Source를 **GitHub Actions**로 둡니다.
 
