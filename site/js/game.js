@@ -119,7 +119,7 @@ const Game = {
   },
   // 상태 저장본에서 출발(늦게 들어온 참가자)
   startFromState(u8, frame) {
-    if (!this.ready) return false;
+    if (!this.ready || !u8.length || u8.length > this.M._blr_state_max()) return false;
     this.M.HEAPU8.set(u8, this.M._blr_state_ptr());
     if (!this.M._blr_load_state(u8.length)) return false;
     this.started = true;
@@ -133,8 +133,11 @@ const Game = {
     const M = this.M;
     M._blr_frame(a[off], a[off + 1], a[off + 2], a[off + 3], a[off + 4]);
     this.frame++;
-    if (Sound.playing) Sound.push(M.HEAP16.subarray(M._blr_audio_ptr() >> 1, (M._blr_audio_ptr() >> 1) + M._blr_audio_frames() * 2), M._blr_audio_frames());
-    if (present) this.present();
+    // 소리·그리기에서 예외가 나도 프레임 수와 입력 위치는 어긋나지 않게(결정론과 무관한 부분)
+    try {
+      if (Sound.playing) Sound.push(M.HEAP16.subarray(M._blr_audio_ptr() >> 1, (M._blr_audio_ptr() >> 1) + M._blr_audio_frames() * 2), M._blr_audio_frames());
+      if (present) this.present();
+    } catch (e) { console.warn("소리·그리기 실패", e); }
   },
   present() {
     const M = this.M, ptr = M._blr_present(), w = M._blr_video_w(), h = M._blr_video_h();

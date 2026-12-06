@@ -41,7 +41,8 @@ function loadGame() {
 
 // 방장에게 "여기까지 돌렸으니 그다음부터 보내 달라"고 알린다(처음·다시 연결·기록이 끊겼을 때)
 function sendReady(full = false) {
-  if (!Game.ready || !isConnected() || J.seat === null || J.loadingState) return;
+  if (J.loadingState) { J.readyAfterLoad = true; return; }   // 저장본을 푸는 중 다시 연결됨 → 다 푼 뒤 요청
+  if (!Game.ready || !isConnected() || J.seat === null) return;
   J.q = new InputLog(); J.qh = 0; J.hashes.clear();
   J.asked = Date.now();
   try { J.conn.send({ t: "ready", have: Game.started ? Game.frame : 0, sid: Game.started ? J.sid : "", full }); } catch { /* 무시 */ }
@@ -115,6 +116,7 @@ async function onLs(msg) {
     for (const [f, h] of J.pendingHashes || []) J.hashes.set(f, h);
     J.pendingHashes = null;
     flushPending();
+    if (J.readyAfterLoad) { J.readyAfterLoad = false; J.asked = 0; return sendReady(); }
   } else if (sid !== J.sid) {
     return rejoin("방장이 게임을 새로 켰어요.");
   } else if (from > Game.frame + qlen()) {

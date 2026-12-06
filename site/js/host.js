@@ -214,7 +214,10 @@ function onGuestMessage(g, msg) {
       // 같은 휴대폰이 다시 들어왔으면 예전 연결을 정리한다
       for (let i = 1; i < MAXP; i++) {
         const o = S.slots[i];
-        if (o && o !== g && o.cid === g.cid) { o.replaced = true; try { o.conn.close(); } catch { /* 무시 */ } clearSlot(i); }
+        if (o && o !== g && o.cid === g.cid) {
+          o.replaced = true; try { o.conn.close(); } catch { /* 무시 */ } clearSlot(i);
+          S.reserved.set(g.cid, { slot: i, until: Date.now() + 60_000 });   // 같은 자리로 돌려보낸다
+        }
       }
       for (const [k, o] of S.spectators) if (o !== g && o.cid === g.cid) { o.replaced = true; S.spectators.delete(k); try { o.conn.close(); } catch { /* 무시 */ } }
       const slot = seatFor(g.cid);
@@ -252,6 +255,7 @@ function onGuestMessage(g, msg) {
 
 function clearSlot(i) {
   S.masks[i] = 0;
+  S.latch[i] = 0;
   S.slots[i] = null;
 }
 

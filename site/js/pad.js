@@ -167,7 +167,7 @@ function createPad({ root, keyboard = true, onChange }) {
     ShiftLeft: PB.SELECT, ShiftRight: PB.SELECT, Backspace: PB.SELECT, Tab: PB.SELECT };
   const keysDown = new Map();   // 같은 버튼에 키가 여러 개라 키마다 따로 센다
   const onKey = down => e => {
-    if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+    if (down && e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;   // 떼기는 늘 받아 키가 눌린 채 남지 않게
     const bit = KEYMAP[e.code];
     if (bit === undefined) return;
     e.preventDefault();

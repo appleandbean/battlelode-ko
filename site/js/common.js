@@ -104,7 +104,10 @@ function myId() {
   const m = /[?&]cid=([\w-]{1,40})/.exec(location.search);
   if (m) return m[1];
   let id = lsGet("cid");
-  if (!id) { id = randomId(); lsSet("cid", id); }
+  if (!id) { try { id = sessionStorage.getItem(LS + "cid"); } catch { /* 무시 */ } }
+  if (!id) id = myId.mem;
+  if (!id) { id = randomId(); lsSet("cid", id); try { sessionStorage.setItem(LS + "cid", id); } catch { /* 무시 */ } }
+  myId.mem = id;
   return id;
 }
 
