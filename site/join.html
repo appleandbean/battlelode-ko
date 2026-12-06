@@ -12,14 +12,18 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="배틀 로드 러너">
-<link rel="stylesheet" href="css/app.css?v=1">
+<script>
+  // 앱 설치 창 이벤트는 스크립트보다 먼저 올 수 있다: 받아 두었다가 js/install.js가 쓴다
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); window.__installEvent = e; dispatchEvent(new Event("installready")); });
+</script>
+<link rel="stylesheet" href="css/app.css?v=2">
 </head>
 <body>
 <div class="page" id="entry">
   <div class="brand"><a class="logo" href="index.html">배틀 로드 <span>러너</span></a><span class="role">참가</span></div>
   <form class="join-form" id="joinForm">
     <label class="field">방 코드<input id="codeInput" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="방장 화면의 4글자"></label>
-    <label class="field">내 이름<input id="nameInput" maxlength="12" autocomplete="nickname" placeholder="친구"></label>
+    <label class="field">내 이름<input id="nameInput" maxlength="12" autocomplete="nickname" placeholder="내 이름(선택)"></label>
     <button class="btn primary big" type="submit">들어가기</button>
   </form>
   <p class="hint">이 휴대폰도 게임을 직접 돌리고 버튼 입력만 주고받아 반응이 빠릅니다. 들어온 순서대로 2P~5P가 됩니다.<br>게임 파일은 약 1MB입니다.</p>
@@ -37,6 +41,10 @@
   <div id="stage">
     <canvas id="canvas" width="256" height="232" tabindex="-1"></canvas>
     <div id="loading" class="loading">방장에게 연결하는 중…</div>
+    <div id="lostBox" class="lost hidden">
+      <button class="btn primary" type="button" id="rejoinBtn">다시 들어가기</button>
+      <button class="btn" type="button" id="homeBtn">첫 화면으로</button>
+    </div>
   </div>
   <div id="pad"></div>
 </div>
@@ -45,22 +53,24 @@
 <div class="sheet hidden" id="menuSheet">
   <div class="sheet-card">
     <h2>메뉴</h2>
-    <label class="switch-row">진동 <input type="checkbox" id="vibeChk"></label>
+    <label class="switch-row" id="vibeRow">진동 <input type="checkbox" id="vibeChk"></label>
     <p class="hint small">조작: 십자키 이동 · Ⅰ 오른쪽 파기 · Ⅱ 왼쪽 파기 · RUN 일시정지 메뉴 · SELECT. 게임 메뉴는 1P(방장)가 고릅니다. 대전 모드 화면에서 방장이 내 자리를 <b>MAN</b>으로 바꿔야 내 캐릭터를 움직일 수 있어요.</p>
     <p class="hint small">🎮 블루투스 게임패드: 휴대폰에 패드를 연결한 뒤 이 화면에서 아무 버튼이나 누르세요. 터치 버튼이 접히고 화면이 커집니다(상단 🎮로 다시 펼침).<br>오른쪽 버튼(B/○)=Ⅰ, 아래 버튼(A/×)=Ⅱ, Start=RUN, Select=SELECT, 십자키·왼쪽 스틱=이동<br>⌨️ 키보드: 방향키·WASD 이동, X·K=Ⅰ, Z·J=Ⅱ, Enter·Space=RUN, Shift=SELECT</p>
     <p class="hint small">화면이 방장과 다르게 보이면 아래 버튼을 누르세요.</p>
     <button class="btn" type="button" id="resyncBtn">방장 화면에 다시 맞추기</button>
     <p class="hint small">버전 <span id="verText"></span><br>주소창 없이 하려면: 브라우저 메뉴의 '홈 화면에 추가'로 아이콘을 만든 뒤 그 아이콘으로 여세요.</p>
+    <div id="menuInst"></div>
     <button class="btn warn" type="button" id="leaveBtn">나가기</button>
     <button class="btn" type="button" data-close>닫기</button>
   </div>
 </div>
 
 <script src="vendor/peerjs.min.js"></script>
-<script src="js/turn.js?v=1"></script>
-<script src="js/common.js?v=1"></script>
-<script src="js/game.js?v=1"></script>
-<script src="js/pad.js?v=1"></script>
-<script src="js/join.js?v=1"></script>
+<script src="js/turn.js?v=2"></script>
+<script src="js/common.js?v=2"></script>
+<script src="js/install.js?v=2"></script>
+<script src="js/game.js?v=2"></script>
+<script src="js/pad.js?v=2"></script>
+<script src="js/join.js?v=2"></script>
 </body>
 </html>

@@ -1,9 +1,12 @@
 {
+  "id": "index.html",
   "name": "배틀 로드 러너 한글판",
   "short_name": "배틀 로드 러너",
+  "description": "휴대폰만으로 혼자 또는 친구 최대 5명이 함께하는 한글판",
   "start_url": "index.html",
   "scope": "./",
   "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
   "orientation": "landscape",
   "background_color": "#0b0d1f",
   "theme_color": "#0b0d1f",

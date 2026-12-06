@@ -152,3 +152,16 @@ body.solo .tb { justify-content: flex-end; }
   .sheet-card.invite .lobby-roster { justify-content: flex-start; }
   .sheet-card.invite .hint { font-size: 12px; }
 }
+
+/* 끊김 안내 아래 단추(다시 들어가기 / 첫 화면으로) */
+.lost { position: absolute; left: 0; right: 0; bottom: 14%; display: flex; gap: 10px; justify-content: center; z-index: 6; padding: 0 16px; }
+.lost.hidden, .lost .hidden { display: none; }
+.lost .btn { min-width: 9em; }
+/* 📲 앱으로 설치(스파이×4 install.ts와 같은 모양) */
+.inst { margin-top: 6px; }
+.inst button.instBtn { display: block; width: 100%; padding: 12px; font-size: 16px; font-weight: 700; font-family: inherit;
+  border-radius: 12px; border: 1px dashed #7d86d8; background: transparent; color: #fff; cursor: pointer; }
+.inst .instHint { font-size: 13px; line-height: 1.55; color: #ccd; margin-top: 8px; text-align: left; }
+.inst .instHint b { color: #fff; }
+.inst.hidden, .inst .hidden { display: none !important; }
+.switch-row.hidden { display: none; }

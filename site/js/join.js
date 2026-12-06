@@ -24,7 +24,7 @@ function start(code, name, auto = false) {
   if (!auto) enterFullscreen();
   FullscreenKeeper.init();
   WakeLock.init();
-  Sound.init().then(() => Sound.setMuted(lsGet("guestMuted") === "1"));
+  Sound.init().then(() => Sound.setMuted(START_MUTED || lsGet("guestMuted") === "1"));
   connect();
   loadGame();
 }
@@ -62,10 +62,10 @@ function checkVersion(hostBuild) {
       const q = new URLSearchParams(location.search); q.set("r", Date.now().toString(36));
       setTimeout(() => location.replace(location.pathname + "?" + q + "#" + J.code), 600);
     } else {
-      showLoading("방장과 페이지 버전이 달라요. 몇 분 뒤 이 페이지를 새로고침해 주세요(새 버전이 퍼지는 중).");
+      stopWith("방장과 페이지 버전이 달라요. 몇 분 뒤 이 페이지를 새로고침해 주세요(새 버전이 퍼지는 중).");
     }
   } else {
-    showLoading("방장 휴대폰이 옛 버전이에요. 방장이 페이지를 새로고침한 뒤 다시 들어와 주세요.");
+    stopWith("방장 휴대폰이 옛 버전이에요. 방장이 페이지를 새로고침한 뒤 다시 들어와 주세요.");
   }
   return false;
 }
@@ -74,7 +74,7 @@ function checkRom(crc) {
   if (!crc || !Game.romCrc || (crc >>> 0) === Game.romCrc) return true;
   J.leaving = true;
   try { J.peer && J.peer.destroy(); } catch { /* 무시 */ }
-  showLoading("방장과 롬 파일이 달라요. 같은 한글판 롬이어야 함께 할 수 있어요.");
+  stopWith("방장과 롬 파일이 달라요. 같은 한글판 롬이어야 함께 할 수 있어요.");
   return false;
 }
 
@@ -86,7 +86,7 @@ function rejoin(why) {
   let recent = [];
   try { recent = JSON.parse(sessionStorage.getItem(LS + "rejoins") || "[]").filter(t => Date.now() - t < 120000); } catch { /* 무시 */ }
   if (recent.length >= 3) {
-    showLoading(why + " 여러 번 다시 맞춰도 계속 어긋나요. 방장과 이 휴대폰 모두 페이지를 새로 열어 주세요.");
+    stopWith(why + " 여러 번 다시 맞춰도 계속 어긋나요. 방장과 이 휴대폰 모두 페이지를 새로 열어 주세요.");
     try { sessionStorage.removeItem(LS + "rejoins"); } catch { /* 무시 */ }
     return;
   }
@@ -171,7 +171,7 @@ function guestLoop() {
     while (qlen() > 1 && performance.now() - t0 < 30) runFrame(false);
     runFrame(true);
     if (qlen() <= 2) { J.catching = false; Sound.setCatchup(false); showLoading(""); if (!J.caughtMs) J.caughtMs = Math.round(performance.now() - J.t0); }
-    else showLoading(`방장 게임 따라잡는 중… ${qlen()}프레임 남음`);
+    else showLoading(`방장 게임을 따라잡는 중… ${Math.max(1, Math.ceil(qlen() / 600))}초 남음`);   // 약 600프레임/초로 따라잡음
     return;
   }
   const n = Math.min(qlen(), 4);
@@ -194,7 +194,8 @@ function stats() {
 // ───── 연결 ─────
 // 시도마다 번호(J.attempt)를 붙이고, 지금 시도의 이벤트만 처리한다(이전 시도·이전 Peer의 늦은 이벤트는 무시).
 const CONNECT_TIMEOUT = 40000;  // 한 번의 시도(중개 서버 접속 + 방장까지 길 찾기) 제한. 휴대폰 데이터망은 중계 경로를 찾는 데 오래 걸린다
-const PONG_TIMEOUT = 9000;      // 연결된 뒤 방장 응답이 이만큼 없으면 끊긴 것으로 본다
+const NO_ANSWER_TIMEOUT = 12000;  // 방장이 연결 요청에 아무 답도 없을 때(길 찾기 시작 전)
+const PONG_TIMEOUT = 9000;     // 연결된 뒤 방장 응답이 이만큼 없으면 끊긴 것으로 본다
 const SIGNAL_ERRORS = ["network", "server-error", "socket-error", "socket-closed", "disconnected"];
 let reconnectTimer = 0;
 const isConnected = () => !!(J.conn && J.conn.open);
@@ -225,6 +226,12 @@ async function connect() {
   const tick = setInterval(() => {
     if (!mine() || isConnected()) return clearInterval(tick);
     const label = J.conn ? iceLabel(J.conn) : "중개 서버 접속 중";
+    // 방장이 새로고침하는 중이면 예전 방장 연결로 간 요청에 아무 답이 없다(길 찾기도 시작 안 함 = "준비").
+    // 살아 있는 방장은 몇 초 안에 답하므로 12초 동안 답이 없으면 40초를 다 기다리지 않고 다시 시도한다.
+    if (J.conn && label === "준비" && Date.now() - t0 > NO_ANSWER_TIMEOUT) {
+      clearInterval(tick);
+      return failAttempt(my, "방장에게 연결하지 못했어요.");
+    }
     if (Date.now() - t0 > CONNECT_TIMEOUT) {
       clearInterval(tick);
       const hint = window.SMW_TURN_OK === false ? " 중계 서버 정보를 받지 못했어요." : J.retry >= 1 ? " 계속 안 되면 방장과 같은 Wi‑Fi에 연결해 보세요." : "";
@@ -243,6 +250,7 @@ async function connect() {
       if (!mine() || J.conn !== conn) { try { conn.close(); } catch { /* 무시 */ } return; }
       J.lastPong = Date.now();
       setNet("연결됨", "ok");
+      hideLost();
       conn.send({ t: "hello", cid: myId(), name: J.name, ver: APP_BUILD });
       sendInput();
       setTimeout(() => routeLabel(conn).then(r => { J.route = r; }), 1500);
@@ -260,7 +268,7 @@ async function connect() {
     console.warn("Peer 오류", err.type, err);
     if (!mine()) return;
     if (isConnected()) return;
-    if (err.type === "peer-unavailable") return failAttempt(my, "방이 없어요. 방장 화면의 방 코드를 확인하세요.");
+    if (err.type === "peer-unavailable") return failAttempt(my, "방이 없어요. 방장 화면의 방 코드를 확인해 주세요.");
     if (SIGNAL_ERRORS.includes(err.type)) return;
     failAttempt(my, `연결 오류(${err.type}).`);
   });
@@ -274,9 +282,20 @@ function failAttempt(my, why) {
   if (my !== J.attempt || J.leaving) return;
   const c = J.conn; J.conn = null;
   if (c) { try { c.close(); } catch { /* 무시 */ } }
+  setNet("끊김", "bad");
   showLoading(why + " 다시 시도 중…");
+  showLost(true);
   reconnectLater();
 }
+
+// 끊김·멈춤 안내 아래 단추: 다시 들어가기(같은 방에 바로) / 첫 화면으로
+function showLost(retry) {
+  $("lostBox").classList.remove("hidden");
+  $("rejoinBtn").classList.toggle("hidden", !retry);
+}
+function hideLost() { $("lostBox").classList.add("hidden"); }
+// 더 진행할 수 없는 경우(방이 가득 참·버전·롬이 다름·계속 어긋남): 첫 화면으로만
+function stopWith(why) { showLoading(why); showLost(false); }
 
 function cancelReconnect() { if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = 0; } }
 function iceLabel(conn) {
@@ -335,7 +354,7 @@ function onHostMessage(msg) {
     }
   } else if (msg.t === "full") {
     J.leaving = true;
-    showLoading("방이 가득 찼어요(참가 4명 + 관전 3명).");
+    stopWith("방이 가득 찼어요(참가 4명 + 관전 3명).");
   } else if (msg.t === "roster") {
     const box = $("roster");
     box.innerHTML = "";
@@ -351,7 +370,8 @@ function onHostMessage(msg) {
     J.lastPong = Date.now();
     const rtt = Math.round(performance.now() - msg.ts);
     J.rtt = rtt;
-    setNet(`${rtt}ms${J.route ? " · " + J.route : ""}`, rtt < 80 ? "ok" : rtt < 160 ? "wait" : "bad");
+    const seat = J.seat === null ? "" : J.seat >= 0 ? `${J.seat + 1}P · ` : "관전 · ";
+    setNet(`${seat}${rtt}ms${J.route ? " · " + J.route : ""}`, rtt < 80 ? "ok" : rtt < 160 ? "wait" : "bad");
   }
 }
 
@@ -371,8 +391,10 @@ $("soundBtn").addEventListener("click", () => {
   Sound.setMuted(!Sound.muted);
   lsSet("guestMuted", Sound.muted ? "1" : "0");
   $("soundBtn").textContent = Sound.muted ? "🔇" : "🔊";
+  toast(Sound.muted ? "이 휴대폰 소리 끔" : "이 휴대폰 소리 켬");
 });
-$("soundBtn").textContent = lsGet("guestMuted") === "1" ? "🔇" : "🔊";
+if (START_MUTED || lsGet("guestMuted") === "1") Sound.setMuted(true);
+$("soundBtn").textContent = Sound.muted ? "🔇" : "🔊";
 $("resyncBtn").addEventListener("click", () => {
   $("menuSheet").classList.add("hidden");
   rejoin("요청에 따라");
@@ -382,8 +404,19 @@ $("leaveBtn").addEventListener("click", () => {
   try { J.peer && J.peer.destroy(); } catch { /* 무시 */ }
   location.href = "index.html";
 });
-$("vibeChk").checked = Vibe.get();
-$("vibeChk").addEventListener("change", () => { Vibe.set($("vibeChk").checked); Vibe.buzz(30); });
+Vibe.bind($("vibeRow"), $("vibeChk"));
+mountInstall($("menuInst"));
+$("rejoinBtn").addEventListener("click", () => {
+  // 같은 방에 바로 다시 들어간다(페이지를 새로 불러 처음부터 맞춘다)
+  J.leaving = true;
+  try { sessionStorage.setItem(AUTO_KEY, J.code); } catch { /* 무시 */ }
+  location.reload();
+});
+$("homeBtn").addEventListener("click", () => {
+  J.leaving = true;
+  try { J.peer && J.peer.destroy(); } catch { /* 무시 */ }
+  location.href = "index.html";
+});
 if (STATS) $("stats").classList.remove("hidden");
 
 // 시작: 주소의 #코드가 있으면 이름만 받고 바로

@@ -7,7 +7,7 @@ const MAXP = 5;   // 멀티탭 5인
 const PLAYER_COLORS = ["#f5f5f5", "#3d7bff", "#ff4d4d", "#3ddc5a", "#9a9aa8"]; // 게임 속 P1~P5 캐릭터 색(흰·파랑·빨강·초록·회색)
 
 // 페이지 버전(정수, 올릴 때마다 1씩). 방장과 참가자가 다르면 참가자가 알아서 새로 불러온다.
-const APP_BUILD = 1;
+const APP_BUILD = 2;
 const APP_VERSION_TEXT = "2026-12-07 #" + APP_BUILD + " (각자 실행)";
 // 게임 파일(blr.js·blr.wasm·blr.pce) 버전: 다시 빌드하면 바꾼다(휴대폰에 남은 옛 파일을 쓰지 않게)
 const GAME_BUILD = "c1";
@@ -19,6 +19,7 @@ const LS = "blrko.";          // localStorage 이름 앞머리
 
 const $ = id => document.getElementById(id);
 const STATS = /[?&]stats=1/.test(location.search);
+const START_MUTED = /[?&]mute=1/.test(location.search);   // 시험용: 처음부터 소리 끔(🔇). 이 휴대폰 설정에는 저장하지 않는다
 
 function lsGet(k, d = null) { try { const v = localStorage.getItem(LS + k); return v === null ? d : v; } catch { return d; } }
 function lsSet(k, v) { try { localStorage.setItem(LS + k, v); } catch { /* 무시 */ } }
@@ -28,6 +29,12 @@ const Vibe = {
   get() { return lsGet("vibe") === "1"; },
   set(on) { lsSet("vibe", on ? "1" : "0"); },
   buzz(ms = 8) { if (this.supported && this.get()) { try { navigator.vibrate(ms); } catch { /* 무시 */ } } },
+  // 메뉴의 진동 켜기/끄기(휴대폰마다 저장). 진동이 없는 기기는 항목을 숨긴다
+  bind(row, chk) {
+    if (!this.supported) { if (row) row.classList.add("hidden"); return; }
+    chk.checked = this.get();
+    chk.addEventListener("change", () => { this.set(chk.checked); this.buzz(30); });
+  },
 };
 
 // 연결 설정: 처음 서로를 찾을 때만 PeerJS 공개 중개 서버, STUN 공개 서버, TURN 은 js/turn.js

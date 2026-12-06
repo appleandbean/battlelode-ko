@@ -18,7 +18,7 @@ const S = {
   snaps: [],                   // 따라잡기용 상태 저장본 [{ f, raw, gz }]
   sid: "",                     // 이번 판 번호(방장이 게임을 새로 켜면 바뀜)
   bram0: null,                 // 출발 때 백업 메모리
-  muted: lsGet("hostMuted") === "1",
+  muted: START_MUTED || lsGet("hostMuted") === "1",
 };
 const MAX_SPECTATORS = 3;
 const INPUT_TIMEOUT = 1200;
@@ -36,6 +36,7 @@ function startGame() {
   $("loading").classList.add("hidden");
   $("lobbyStart") && ($("lobbyStart").disabled = true);
   $("inviteSheet").classList.add("hidden");
+  updateLobby();
   for (const g of allGuests()) if (g.wantSync) syncGuest(g, g.wantSync.have, g.wantSync.sid, g.wantSync.full);
   if (!SOLO) toast("대전 모드 화면에서 ←→로 칸을 고르고 ↑↓로 친구 자리를 MAN(사람)으로 바꿔 주세요", 7000);
   requestAnimationFrame(hostLoop);
@@ -125,7 +126,7 @@ function openRoom() {
   let retries = sessionStorage.getItem(LS + "roomCode") ? 6 : 0;
   const tryOpen = async () => {
     S.code = code;
-    setNet("연결 중…", "wait");
+    setNet("방 여는 중…", "wait");
     const peer = new Peer(PEER_PREFIX + code, await peerOptions());
     S.peer = peer;
     let opened = false;
@@ -135,7 +136,7 @@ function openRoom() {
       $("roomCode").textContent = code;
       $("inviteCode").textContent = code;
       $("qrBox").innerHTML = qrSvg(joinUrl(code));
-      setNet("방 열림", "ok");
+      updateLobby();
     });
     peer.on("connection", onGuestConnection);
     if (!window.SMW_TURN_OK) {
@@ -160,14 +161,14 @@ function openRoom() {
       }, delay);
     };
     peer.on("disconnected", () => {
-      setNet("중개 서버 재연결 중…", "wait");
+      setNet("중개 서버 다시 연결 중…", "wait");
       scheduleReconnect(1500);
     });
     peer.on("error", err => {
       console.warn("Peer 오류", err.type, err);
       if (err.type === "unavailable-id" && opened) {
         // 중개 서버에 다시 붙는 중: 서버가 예전 연결을 아직 기억하는 것뿐이다(같은 방으로 조금 뒤 다시 붙는다)
-        setNet("중개 서버 재연결 중…", "wait");
+        setNet("중개 서버 다시 연결 중…", "wait");
         scheduleReconnect(4000, true);
       } else if (err.type === "unavailable-id") {
         peer.destroy();
@@ -176,7 +177,7 @@ function openRoom() {
         sessionStorage.removeItem(LS + "roomCode");
         setTimeout(tryOpen, 300);
       } else if (["network", "server-error", "socket-error", "socket-closed"].includes(err.type)) {
-        setNet("인터넷 연결 확인 필요", "bad");
+        setNet("인터넷 연결을 확인해 주세요", "bad");
       }
     });
   };
@@ -249,6 +250,7 @@ function onGuestMessage(g, msg) {
       break;
     case "desync":
       console.warn(`${g.name} 님 화면이 어긋남(프레임 ${msg.f})`);
+      toast(`${g.name} 님 화면이 어긋나 다시 맞추는 중이에요`, 4000);
       break;
   }
 }
@@ -309,7 +311,23 @@ function pushRoster() {
   const by = new Map(list.map(x => [x.slot, x.name]));
   rosterChips($("roster"), by, S.spectators.size);
   if ($("lobbyRoster")) rosterChips($("lobbyRoster"), by, S.spectators.size);
+  updateLobby();
   for (const g of allGuests()) send(g, { t: "roster", list, spect: S.spectators.size });
+}
+
+// 대기 화면 문구와 방 표시(스파이×4와 같음)
+function updateLobby() {
+  if (SOLO) return;
+  const n = S.slots.filter(Boolean).length + S.spectators.size;
+  if (Game.started) {
+    $("lobbyClose").textContent = "닫기";
+    $("lobbyNote").textContent = "게임 중에 들어온 친구는 지금 장면부터 따라와요(조금 걸려요).";
+    $("lobbyStart").classList.add("hidden");
+  }
+  // 중개 서버에 붙어 있을 때만 방 표시(재연결 중·오류 문구는 openRoom이 둔 것을 그대로)
+  if (!S.peer || !S.peer.open) return;
+  if (!Game.started) setNet(`방 ${S.code} · 시작 대기`, "wait");
+  else setNet(`방 ${S.code} · ${n}명`, "ok");
 }
 
 // 친구 입력이 끊기면(신호 없음) 버튼을 모두 뗀 것으로 처리
@@ -359,9 +377,10 @@ $("startBtn").addEventListener("click", () => {
   bootGame(() => {
     $("loading").textContent = "친구들이 다 들어오면 '게임 시작'을 누르세요";
     $("lobbyStart").disabled = false;
-    $("lobbyStart").textContent = "게임 시작";
+    $("lobbyStart").textContent = "모두 들어왔어요 · 게임 시작";
   });
   openRoom();
+  updateLobby();
   openSheet("inviteSheet");
 });
 if (!SOLO) {
@@ -377,8 +396,8 @@ $("muteBtn").addEventListener("click", () => {
   $("muteBtn").textContent = S.muted ? "🔇" : "🔊";
   toast(S.muted ? "이 휴대폰 소리 끔" : "이 휴대폰 소리 켬");
 });
-$("vibeChk").checked = Vibe.get();
-$("vibeChk").addEventListener("change", () => { Vibe.set($("vibeChk").checked); Vibe.buzz(30); });
+Vibe.bind($("vibeRow"), $("vibeChk"));
+mountInstall($("menuInst"));
 $("leaveBtn").addEventListener("click", () => {
   if (!SOLO && !confirm("방을 닫을까요? 친구들 연결도 끊깁니다.")) return;
   sessionStorage.removeItem(LS + "roomCode");
@@ -397,8 +416,12 @@ if (SOLO) {
 } else pushRoster();
 if (STATS) $("stats").classList.remove("hidden");
 
+// 방장 화면이 가려지면(다른 앱·화면 꺼짐) 모두의 게임이 멈춘다: 돌아왔을 때 알린다
+let hiddenWithGuests = false;
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden && allGuests().length) console.warn("방장 화면이 가려지면 모두의 게임이 멈춥니다");
+  if (document.hidden) { hiddenWithGuests = Game.started && allGuests().length > 0; return; }
+  if (hiddenWithGuests) toast("방장 화면이 가려지면 모두의 게임이 멈춥니다", 4000);
+  hiddenWithGuests = false;
 });
 $("verText").textContent = APP_VERSION_TEXT;
 window.__host = S;

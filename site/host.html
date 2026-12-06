@@ -12,7 +12,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="배틀 로드 러너">
-<link rel="stylesheet" href="css/app.css?v=1">
+<script>
+  // 앱 설치 창 이벤트는 스크립트보다 먼저 올 수 있다: 받아 두었다가 js/install.js가 쓴다
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); window.__installEvent = e; dispatchEvent(new Event("installready")); });
+</script>
+<link rel="stylesheet" href="css/app.css?v=2">
 </head>
 <body class="playing">
 <div id="app" class="play">
@@ -49,18 +53,20 @@
     <div class="lobby-roster" id="lobbyRoster"></div>
     <p class="hint">친구 휴대폰 카메라로 QR을 찍거나, 첫 화면에서 방 코드를 넣으면 들어옵니다. 들어온 순서대로 2P~5P.<br>게임을 시작한 뒤에도 들어올 수 있어요(지금 장면부터 따라옵니다).<br><b>대전 모드 화면</b>에서 십자키 ←→로 칸을 고르고 ↑↓로 친구 자리를 <b>MAN</b>으로 바꿔 주세요(COM = 컴퓨터).</p>
     <button class="btn primary big" id="lobbyStart" type="button" disabled>게임 파일 받는 중…</button>
-    <button class="btn" type="button" data-close>닫기</button>
+    <button class="btn" type="button" id="lobbyClose" data-close>나중에 시작(닫기)</button>
+    <p class="hint small" id="lobbyNote">게임 시작을 누르기 전까지 모두의 게임이 첫 화면에서 기다려요.</p>
   </div>
 </div>
 
 <div class="sheet hidden" id="menuSheet">
   <div class="sheet-card">
     <h2>메뉴</h2>
-    <label class="switch-row">진동 <input type="checkbox" id="vibeChk"></label>
+    <label class="switch-row" id="vibeRow">진동 <input type="checkbox" id="vibeChk"></label>
     <p class="hint small">조작: 십자키 이동 · Ⅰ 오른쪽 파기 · Ⅱ 왼쪽 파기 · 메뉴 결정은 Ⅰ 또는 RUN, 취소는 Ⅱ · RUN 일시정지 메뉴 · SELECT.<br>게임 메뉴는 1P(방장)가 고릅니다. 대전 모드 화면에서 ←→로 칸을 고르고 ↑↓로 친구 자리를 MAN(사람)/COM(컴퓨터)으로 바꿉니다. 모두 같은 게임을 함께 돌리므로 일시정지하면 모두의 화면이 함께 멈춥니다.</p>
     <p class="hint small">🎮 블루투스 게임패드: 휴대폰에 패드를 연결한 뒤 이 화면에서 아무 버튼이나 누르세요. 터치 버튼이 접히고 화면이 커집니다(상단 🎮로 다시 펼침).<br>오른쪽 버튼(B/○)=Ⅰ, 아래 버튼(A/×)=Ⅱ, Start=RUN, Select=SELECT, 십자키·왼쪽 스틱=이동<br>⌨️ 키보드: 방향키·WASD 이동, X·K=Ⅰ, Z·J=Ⅱ, Enter·Space=RUN, Shift=SELECT</p>
     <p class="hint small">백업 메모리(파일·에디트 맵 저장)는 이 휴대폰 브라우저에 저장됩니다. 방을 만들면 방장의 백업 메모리로 모두 함께 시작합니다.</p>
     <p class="hint small">버전 <span id="verText"></span><br>주소창 없이 하려면: 브라우저 메뉴의 '홈 화면에 추가'로 아이콘을 만든 뒤 그 아이콘으로 여세요.</p>
+    <div id="menuInst"></div>
     <button class="btn warn" type="button" id="leaveBtn">나가기</button>
     <button class="btn" type="button" data-close>닫기</button>
   </div>
@@ -68,8 +74,9 @@
 
 <script src="vendor/peerjs.min.js"></script>
 <script src="vendor/qrcode.js"></script>
-<script src="js/turn.js?v=1"></script>
-<script src="js/common.js?v=1"></script>
+<script src="js/turn.js?v=2"></script>
+<script src="js/common.js?v=2"></script>
+<script src="js/install.js?v=2"></script>
 <script>
   if (/[?&]solo=1/.test(location.search)) {
     $("startTitle").textContent = "혼자 하기";
@@ -78,8 +85,8 @@
     $("startNote").textContent = "블루투스 게임패드·키보드도 됩니다.";
   }
 </script>
-<script src="js/game.js?v=1"></script>
-<script src="js/pad.js?v=1"></script>
-<script src="js/host.js?v=1"></script>
+<script src="js/game.js?v=2"></script>
+<script src="js/pad.js?v=2"></script>
+<script src="js/host.js?v=2"></script>
 </body>
 </html>

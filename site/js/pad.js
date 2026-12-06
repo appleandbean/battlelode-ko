@@ -174,7 +174,7 @@ function createPad({ root, keyboard = true, onChange }) {
     if (down) keysDown.set(e.code, bit); else keysDown.delete(e.code);
     keyMask = 0;
     for (const b of keysDown.values()) keyMask |= 1 << b;
-    if (down && !e.repeat) usedExternal("⌨️ 키보드");
+    if (down && !e.repeat) usedExternal("kb", "⌨️ 키보드 입력 — 터치 버튼을 접었어요(🎮로 다시 펼치기)");
     recompute();
   };
   if (keyboard) { window.addEventListener("keydown", onKey(true)); window.addEventListener("keyup", onKey(false)); }
@@ -214,32 +214,47 @@ function createPad({ root, keyboard = true, onChange }) {
   const setGpMode = on => { document.body.classList.toggle("gp-mode", on); gpBtn.classList.toggle("on", on); };
   gpBtn.addEventListener("click", () => { gpModeAuto = false; setGpMode(!document.body.classList.contains("gp-mode")); });
   const seenExternal = new Set();
-  function usedExternal(name) {
+  function usedExternal(key, msg) {
     gpBtn.classList.remove("hidden");
-    if (seenExternal.has(name)) return;
-    seenExternal.add(name);
-    toast(`${name} 연결됨 — 터치 버튼을 접었어요(🎮로 다시 펼치기)`);
-    if (gpModeAuto) setGpMode(true);
+    if (seenExternal.has(key)) return;
+    seenExternal.add(key);
+    toast(msg, 3000);
+    if (gpModeAuto) { setGpMode(true); pointers.clear(); dpadPointer = null; releaseDpad(); recompute(); }
   }
 
-  let gpRaf = 0;
+  let gpRaf = 0, gpTimer = 0, gpShown = false;
+  // 애니메이션 프레임과 타이머가 각자 자기 예약만 지운다(한쪽이 다른 쪽 예약을 지우면 반복이 겹겹이 쌓임)
+  const rafTick = () => { gpRaf = 0; pollGamepads(); };
+  const timerTick = () => { gpTimer = 0; pollGamepads(); };
   function pollGamepads() {
-    gpRaf = 0;
     let m = 0, any = false;
     for (const gp of (navigator.getGamepads ? navigator.getGamepads() : [])) {
       if (!gp || !gp.connected) continue;
       any = true;
       const pm = readPad(gp);
-      if (pm) usedExternal(`🎮 ${String(gp.id).replace(/\s*\(.*$/, "").slice(0, 40) || "게임패드"}`);
+      if (pm) usedExternal("gp" + gp.index, `🎮 게임패드 연결됨: ${String(gp.id).replace(/\s*\(.*$/, "").slice(0, 40) || "패드"}`);
       m |= pm;
     }
-    if (any) gpBtn.classList.remove("hidden");
     if (m !== gpMask) { gpMask = m; recompute(); }
-    if (any) gpRaf = requestAnimationFrame(pollGamepads);
+    // 패드가 모두 끊기면 터치 패드로 돌아간다(키보드를 쓰던 중이면 그대로)
+    if (any !== gpShown) {
+      gpShown = any;
+      if (any) gpBtn.classList.remove("hidden");
+      else if (!seenExternal.has("kb")) { gpBtn.classList.add("hidden"); setGpMode(false); }
+    }
+    if (any) startPoll();
   }
-  const startPoll = () => { if (!gpRaf) gpRaf = requestAnimationFrame(pollGamepads); };
+  // 애니메이션 프레임 + 타이머: 가려진 페이지는 애니메이션 프레임이 드물어도 버튼을 놓치지 않게
+  const startPoll = () => {
+    if (!gpRaf) gpRaf = requestAnimationFrame(rafTick);
+    if (!gpTimer) gpTimer = setTimeout(timerTick, 16);
+  };
   window.addEventListener("gamepadconnected", startPoll);
-  window.addEventListener("gamepaddisconnected", () => { toast("🎮 게임패드 연결이 끊겼어요"); startPoll(); });
+  window.addEventListener("gamepaddisconnected", e => {
+    if (e.gamepad) seenExternal.delete("gp" + e.gamepad.index);
+    toast("🎮 게임패드 연결이 끊겼어요");
+    startPoll();
+  });
   startPoll();   // 이미 연결된 패드(브라우저는 버튼을 한 번 눌러야 보여 준다)
 
   const blur = () => { keyMask = 0; keysDown.clear(); gpMask = 0; pointers.clear(); dpadPointer = null; releaseDpad(); recompute(); };
