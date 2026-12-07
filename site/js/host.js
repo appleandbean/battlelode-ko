@@ -38,7 +38,6 @@ function startGame() {
   $("inviteSheet").classList.add("hidden");
   updateLobby();
   for (const g of allGuests()) if (g.wantSync) syncGuest(g, g.wantSync.have, g.wantSync.sid, g.wantSync.full);
-  if (!SOLO) toast("대전 모드 화면에서 ←→로 칸을 고르고 ↑↓로 친구 자리를 MAN(사람)으로 바꿔 주세요", 7000);
   requestAnimationFrame(hostLoop);
 }
 
@@ -365,8 +364,7 @@ function bootGame(onReady) {
 
 $("startBtn").addEventListener("click", () => {
   $("startSheet").classList.add("hidden");
-  enterFullscreen();
-  FullscreenKeeper.init();
+  enterFullscreen();   // 전체 화면은 이 단추에서 한 번만(그 뒤로는 상단 ⛶ 단추)
   WakeLock.init();
   Sound.init().then(() => Sound.setMuted(S.muted));
   if (SOLO) {
@@ -388,7 +386,7 @@ if (!SOLO) {
   $("inviteBtn").addEventListener("click", () => openSheet("inviteSheet"));
 }
 $("menuBtn").addEventListener("click", () => openSheet("menuSheet"));
-$("fsBtn").addEventListener("click", toggleFullscreen);
+setupFsButton($("fsBtn"));
 $("muteBtn").addEventListener("click", () => {
   S.muted = !S.muted;
   lsSet("hostMuted", S.muted ? "1" : "0");
@@ -416,12 +414,5 @@ if (SOLO) {
 } else pushRoster();
 if (STATS) $("stats").classList.remove("hidden");
 
-// 방장 화면이 가려지면(다른 앱·화면 꺼짐) 모두의 게임이 멈춘다: 돌아왔을 때 알린다
-let hiddenWithGuests = false;
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { hiddenWithGuests = Game.started && allGuests().length > 0; return; }
-  if (hiddenWithGuests) toast("방장 화면이 가려지면 모두의 게임이 멈춥니다", 4000);
-  hiddenWithGuests = false;
-});
 $("verText").textContent = APP_VERSION_TEXT;
 window.__host = S;

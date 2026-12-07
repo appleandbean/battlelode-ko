@@ -21,8 +21,7 @@ function start(code, name, auto = false) {
   $("entry").classList.add("hidden");
   $("app").classList.remove("hidden");
   document.body.classList.add("playing");
-  if (!auto) enterFullscreen();
-  FullscreenKeeper.init();
+  if (!auto) enterFullscreen();   // '들어가기'를 누른 경우에만 한 번(자동 재입장·새로고침 때는 부르지 않음)
   WakeLock.init();
   Sound.init().then(() => Sound.setMuted(START_MUTED || lsGet("guestMuted") === "1"));
   connect();
@@ -345,7 +344,7 @@ function onHostMessage(msg) {
       b.style.setProperty("--c", PLAYER_COLORS[msg.slot]);
       b.classList.add("on");
       pad.setEnabled(true);
-      toast(`${msg.slot + 1}P로 들어왔어요. 대전 모드 화면에서 방장이 ${msg.slot + 1}P를 MAN으로 바꾸면 움직일 수 있어요`, 5000);
+      toast(`${msg.slot + 1}P로 들어왔어요`);
     } else {
       b.textContent = "관전";
       b.classList.remove("on");
@@ -386,7 +385,7 @@ const pad = createPad({ root: $("pad"), keyboard: true, onChange: m => { J.mask 
 // 화면 조작
 document.querySelectorAll("[data-close]").forEach(b => b.addEventListener("click", () => b.closest(".sheet").classList.add("hidden")));
 $("menuBtn").addEventListener("click", () => $("menuSheet").classList.remove("hidden"));
-$("fsBtn").addEventListener("click", toggleFullscreen);
+setupFsButton($("fsBtn"));
 $("soundBtn").addEventListener("click", () => {
   Sound.setMuted(!Sound.muted);
   lsSet("guestMuted", Sound.muted ? "1" : "0");

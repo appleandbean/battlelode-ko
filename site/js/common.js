@@ -7,7 +7,7 @@ const MAXP = 5;   // 멀티탭 5인
 const PLAYER_COLORS = ["#f5f5f5", "#3d7bff", "#ff4d4d", "#3ddc5a", "#9a9aa8"]; // 게임 속 P1~P5 캐릭터 색(흰·파랑·빨강·초록·회색)
 
 // 페이지 버전(정수, 올릴 때마다 1씩). 방장과 참가자가 다르면 참가자가 알아서 새로 불러온다.
-const APP_BUILD = 2;
+const APP_BUILD = 3;
 const APP_VERSION_TEXT = "2026-12-07 #" + APP_BUILD + " (각자 실행)";
 // 게임 파일(blr.js·blr.wasm·blr.pce) 버전: 다시 빌드하면 바꾼다(휴대폰에 남은 옛 파일을 쓰지 않게)
 const GAME_BUILD = "c1";
@@ -132,8 +132,13 @@ const WakeLock = {
 
 function fullscreenSupported() { return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled); }
 function isFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+// 전체 화면: 브라우저(크롬·삼성 인터넷)는 requestFullscreen을 부를 때마다
+// "전체 화면을 종료하려면 …" 안내를 띄운다(페이지가 끌 수 없음). 그래서 부르는 곳을 둘로만 줄였다.
+//  1) 시작 단추(혼자 하기 '게임 켜기'·방장 '방 열기'·참가 '들어가기')를 누를 때 한 번
+//  2) 상단 ⛶ 단추를 직접 누를 때
+// 화면 터치·게임패드·자동 재입장·새로고침·게임 시작 때 다시 부르지 않는다. 홈 화면 앱으로 열었으면 아예 부르지 않는다.
 async function enterFullscreen() {
-  if (!fullscreenSupported() || isFullscreen()) return;
+  if (isStandalone() || !fullscreenSupported() || isFullscreen()) return;
   const el = document.documentElement;
   try {
     if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" });
@@ -142,41 +147,23 @@ async function enterFullscreen() {
   try { if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape"); } catch { /* 무시 */ }
 }
 function toggleFullscreen() {
-  if (!isFullscreen()) { FullscreenKeeper.userLeft = false; return enterFullscreen(); }
-  FullscreenKeeper.userLeft = true;   // 직접 끈 경우에는 다시 켜지 않는다
+  if (!isFullscreen()) return enterFullscreen();
   if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
   else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
 }
-// 홈 화면에 추가해서 연 경우(주소창이 원래 없음)
+// 홈 화면 아이콘(앱)으로 연 경우: 주소창이 원래 없다(탭의 전체 화면도 fullscreen으로 잡히므로 그 경우는 뺀다)
 function isStandalone() {
-  try { return matchMedia("(display-mode: fullscreen)").matches || matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; }
-  catch { return false; }
+  try {
+    return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true ||
+      (matchMedia("(display-mode: fullscreen)").matches && !isFullscreen());
+  } catch { return false; }
 }
-
-// 게임 중 전체 화면 유지: 브라우저는 '화면을 만진 순간'에만 전체 화면을 허락한다(게임패드 버튼은 해당 안 됨).
-// → 전체 화면이 아니면 게임 화면을 만질 때 다시 켜고, 패드만 쓰는 사람을 위해 화면 위에 안내 단추를 띄운다.
-const FullscreenKeeper = {
-  userLeft: false,
-  init() {
-    if (!fullscreenSupported() || isStandalone() || this.btn) return;
-    const btn = this.btn = document.createElement("button");
-    btn.type = "button"; btn.id = "fsHint"; btn.className = "fs-hint hidden";
-    btn.textContent = "⛶ 여기를 눌러 전체 화면(주소창 숨기기)";
-    btn.addEventListener("click", () => { this.userLeft = false; enterFullscreen(); });
-    document.body.appendChild(btn);
-    const playing = () => document.body.classList.contains("playing") && !document.querySelector(".sheet:not(.hidden)");
-    const update = () => btn.classList.toggle("hidden", isFullscreen() || this.userLeft || !playing());
-    document.addEventListener("fullscreenchange", update);
-    document.addEventListener("webkitfullscreenchange", update);
-    window.addEventListener("pointerup", e => {
-      if (this.userLeft || isFullscreen() || !playing()) return;
-      if (e.target.closest && e.target.closest(".tb, .sheet, #fsHint")) return;
-      enterFullscreen();
-    }, true);
-    setInterval(update, 1000);
-    update();
-  },
-};
+// 상단 ⛶ 단추: 앱으로 열었거나 전체 화면을 못 쓰는 브라우저면 숨긴다
+function setupFsButton(btn) {
+  if (!btn) return;
+  if (isStandalone() || !fullscreenSupported()) { btn.classList.add("hidden"); return; }
+  btn.addEventListener("click", toggleFullscreen);
+}
 
 function toast(msg, ms = 2200) {
   let t = $("toast");
